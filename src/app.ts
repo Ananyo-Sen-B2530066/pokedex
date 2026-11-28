@@ -273,7 +273,16 @@ const LINE_SIZE = new Map<number, number>();
 // Abilities that PokeAPI hasn't populated yet for certain Mega forms (upstream
 // gaps in the community "Mega Dimension" dataset).  Keyed by the Pokemon's dex
 // id.  Only include abilities that are officially confirmed in Pokémon Champions.
+const megaTatsugiriAbilities = [{
+  name: 'Sp. Atk boost on entry (English name unconfirmed)',
+  isHidden: false,
+  description: 'Raises Special Attack by one stage when Mega Tatsugiri enters battle.',
+}];
 const MEGA_ABILITY_OVERRIDES: Record<number, { name: string; isHidden: boolean; description: string }[]> = {
+  10311: [{ name: 'Water Compaction', isHidden: false, description: 'Raises Defense by two stages when hit by a Water-type move.' }],
+  10322: megaTatsugiriAbilities,
+  10323: megaTatsugiriAbilities,
+  10324: megaTatsugiriAbilities,
   // Mega Baxcalibur — Thermal Exchange (confirmed in Champions Regulation M-C, Sept 9 2026)
   10325: [
     { name: 'Thermal Exchange', isHidden: false, description: 'Boosts the Attack stat when the Pokémon is hit by a Fire-type move. The Pokémon also cannot be burned.' },
@@ -665,7 +674,7 @@ app.get('/abilities', async (req, res) => {
 
     const byName = new Map<string, any>();
     for (const p of dataFetcher.getAll()) {
-      for (const a of (p.abilities || [])) {
+      for (const a of (applyAbilityOverride(p).abilities || [])) {
         if (!a || !a.name) continue;
         const key = String(a.name).toLowerCase();
         const existing = byName.get(key);

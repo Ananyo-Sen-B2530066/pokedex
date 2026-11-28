@@ -970,7 +970,7 @@ function renderMoveModal(move) {
   const accuracy = move.accuracy != null ? `${move.accuracy}%` : '—';
   const pp = move.pp != null ? move.pp : '—';
 
-  const learners = (move.pokemon || []).slice(0, 60);
+  const learners = move.pokemon || [];
   const learnerHtml = learners.length
     ? learners.map(name => `<span class="move-learner">${name}</span>`).join('')
     : '<p class="modal-empty">No Pokémon found for this move.</p>';
@@ -1002,7 +1002,7 @@ function renderMoveModal(move) {
         </div>
       </div>
       <div class="modal-section">
-        <h4>Learned By</h4>
+        <h4>Learned By (${learners.length})</h4>
         <div class="move-learners">${learnerHtml}</div>
       </div>
     </div>

@@ -82,6 +82,7 @@ export interface Pokemon {
 export type MoveDamageClass = 'physical' | 'special' | 'status';
 
 export interface Move {
+  rawName?: string;
   id: number;
   name: string;
   type: string;

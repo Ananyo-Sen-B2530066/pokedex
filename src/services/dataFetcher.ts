@@ -261,6 +261,7 @@ class DataFetcher {
 
     return {
       id: raw.id,
+      rawName: raw.name,
       name: enName?.name || this.capitalize((raw.name || '').replace(/-/g, ' ')),
       type: this.capitalize(raw.type?.name || ''),
       damageClass,
@@ -275,16 +276,28 @@ class DataFetcher {
         ? enFlavor.flavor_text.replace(/[\n\f\r]/g, ' ').replace(/\s+/g, ' ').trim()
         : '',
       effect: enEffect ? enEffect.effect.replace(/[\n\f\r]/g, ' ').replace(/\s+/g, ' ').trim() : '',
-      pokemon: this.learnersFor(raw.name),
+      pokemon: this.moveLearners.get(raw.name) || [],
     };
   }
 
-  private learnersFor(moveRawName: string): string[] {
-    const learners = this.allPokemon
-      .filter(p => p.isDefault && (p.moves || []).includes(moveRawName))
-      .sort((a, b) => a.id - b.id)
-      .map(p => p.baseName);
-    return Array.from(new Set(learners));
+  private moveLearners = new Map<string, string[]>();
+
+  private rebuildMoveLearners(): void {
+    const byMove = new Map<string, Set<string>>();
+    for (const p of this.allPokemon.filter(p => p.isDefault).sort((a, b) => a.id - b.id)) {
+      for (const slug of p.moves || []) {
+        if (!byMove.has(slug)) byMove.set(slug, new Set());
+        byMove.get(slug)!.add(p.baseName);
+      }
+    }
+    this.moveLearners = new Map(Array.from(byMove, ([slug, names]) => [slug, Array.from(names)]));
+    for (const move of this.moves.values()) {
+      // Older snapshots stored the English display name only.
+      let slug = move.name.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
+      if (move.id === 11) slug = 'vice-grip';
+      if (move.id >= 622 && move.id <= 657) slug += `--${move.damageClass}`;
+      move.pokemon = this.moveLearners.get(move.rawName || slug) || [];
+    }
   }
 
 
@@ -327,6 +340,7 @@ class DataFetcher {
       for (const m of (cached.moves || [])) {
         this.moves.set(m.id, m);
       }
+      this.rebuildMoveLearners();
       if (this.moves.size < 100) {
         this.updateStatus('merging', { message: 'Fetching moves...', percentComplete: 95 });
         pokeapiClient.resetRateLimiter();
@@ -507,6 +521,7 @@ class DataFetcher {
       }
 
       this.allPokemon = processed;
+      this.rebuildMoveLearners();
       this.evolutionChains = newEvolutionChains;
       this.dataRevision++;
 
